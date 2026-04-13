@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magnate IA - Terminal Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg: #020408;
+            --panel: #0b0e14;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --danger: #f43f5e;
+            --border: rgba(255, 255, 255, 0.06);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #f1f5f9;
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .terminal-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            height: 100vh;
+        }
+
+        .glass-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+        }
+
+        .chart-container {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        .scan {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: rgba(59, 130, 246, 0.1);
+            animation: scanline 4s linear infinite;
+        }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 1024px) {
+            .terminal-layout { grid-template-columns: 1fr; }
+            .sidebar-left, .sidebar-right { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="terminal-layout">
+        <!-- Sidebar Izquierda: Sectores -->
+        <aside class="sidebar-left glass-panel p-6 flex flex-col gap-6">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center font-bold">M</div>
+                <h1 class="font-black text-sm tracking-widest uppercase">Magnate <span class="text-blue-500">IA</span></h1>
+            </div>
+
+            <div class="flex-grow">
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">Sectores del Mercado</p>
+                <div id="sector-matrix" class="space-y-3">
+                    <!-- Dinámico -->
+                </div>
+            </div>
+
+            <div class="p-4 bg-blue-600/10 rounded-xl border border-blue-500/20">
+                <p class="text-[10px] text-blue-400 font-bold uppercase mb-1">Status Sistema</p>
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                    <span class="text-xs font-mono">Neural Core 2.5 Active</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main: Gráfico y Noticia -->
+        <main class="p-6 flex flex-col gap-6 overflow-y-auto">
+            <!-- Pantalla de Carga -->
+            <div id="loading" class="hidden flex-grow flex flex-col items-center justify-center">
+                <div class="w-12 h-12 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                <p class="mt-4 text-[10px] font-mono uppercase tracking-[0.3em] text-blue-500">Sincronizando Terminal...</p>
+            </div>
+
+            <!-- Pantalla de Juego -->
+            <div id="game-ui" class="flex flex-col gap-6 h-full">
+                <!-- Gráfico Superior -->
+                <div class="chart-container flex-grow min-h-[300px] p-4">
+                    <div class="scan"></div>
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex gap-4">
+                            <span id="chart-name" class="text-xs font-bold text-slate-400">---</span>
+                            <span id="chart-price" class="text-xs font-mono text-emerald-400">$0.00</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="w-2 h-2 bg-red-500 rounded-full"></div>
+                            <div class="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                        </div>
+                    </div>
+                    <canvas id="mainChart" class="w-full h-full"></canvas>
+                </div>
+
+                <!-- Noticia y Acciones -->
+                <div class="bg-panel border border-white/5 p-8 rounded-2xl space-y-4">
+                    <div class="flex items-center gap-3">
+                        <span id="news-sector" class="bg-blue-600/20 text-blue-400 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Sector</span>
+                        <span class="text-[10px] text-slate-500 font-bold uppercase">Flash de Mercado</span>
+                    </div>
+                    <h2 id="news-title" class="text-3xl font-black text-white">---</h2>
+                    <p id="news-body" class="text-slate-400 text-lg leading-relaxed italic">---</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
+                        <button onclick="handleAction('d')" class="bg-white/5 hover:bg-blue-600/20 border border-white/10 p-4 rounded-xl transition text-left">
+                            <p class="text-[9px] font-bold text-blue-500 mb-1 uppercase tracking-widest">Corto Plazo</p>
+                            <p class="font-bold">Días</p>
+                        </button>
+                        <button onclick="handleAction('m')" class="bg-white/5 hover:bg-indigo-600/20 border border-white/10 p-4 rounded-xl transition text-left">
+                            <p class="text-[9px] font-bold text-indigo-500 mb-1 uppercase tracking-widest">Medio Plazo</p>
+                            <p class="font-bold">Meses</p>
+                        </button>
+                        <button onclick="handleAction('y')" class="bg-white/5 hover:bg-emerald-600/20 border border-white/10 p-4 rounded-xl transition text-left">
+                            <p class="text-[9px] font-bold text-emerald-500 mb-1 uppercase tracking-widest">Largo Plazo</p>
+                            <p class="font-bold">Años</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pantalla Resultado -->
+            <div id="result-ui" class="hidden flex-grow flex flex-col items-center justify-center p-12 text-center animate-in fade-in zoom-in duration-300">
+                <div id="res-glyph" class="text-8xl mb-6">🚀</div>
+                <h3 id="res-status" class="text-xs font-bold text-blue-500 uppercase tracking-[0.5em] mb-4">Resultado de Operación</h3>
+                <p id="res-msg" class="text-slate-400 text-xl max-w-2xl mx-auto mb-8"></p>
+                <p id="res-delta" class="text-7xl font-black tabular-nums mb-8"></p>
+                <button onclick="startTurn()" class="bg-blue-600 hover:bg-blue-500 text-white px-12 py-4 rounded-xl font-bold uppercase text-xs tracking-[0.3em] transition">Siguiente Ciclo</button>
+            </div>
+        </main>
+
+        <!-- Sidebar Derecha: Estadísticas -->
+        <aside class="sidebar-right glass-panel p-6 space-y-8">
+            <section>
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">Patrimonio Neto</p>
+                <p id="display-cap" class="text-4xl font-mono font-bold text-emerald-400 tracking-tighter">$1,000</p>
+            </section>
+
+            <section>
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">Rendimiento Histórico</p>
+                <div class="h-48 chart-container p-2">
+                    <canvas id="miniChart" class="w-full h-full"></canvas>
+                </div>
+            </section>
+
+            <section>
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">Logros Recientes</p>
+                <div id="log" class="space-y-2 text-[10px] font-mono text-slate-500">
+                    <div>> Terminal Iniciada</div>
+                </div>
+            </section>
+        </aside>
+    </div>
+
+    <script>
+        const apiKey = "";
+        let state = {
+            capital: 1000,
+            history: [1000],
+            current: null,
+            sectors: {
+                "Tecnología": 1,
+                "Energía": 1,
+                "Salud": 1,
+                "Finanzas": 1,
+                "Consumo": 1
+            }
+        };
+
+        const ctxMain = document.getElementById('mainChart').getContext('2d');
+        const ctxMini = document.getElementById('miniChart').getContext('2d');
+
+        function drawChart(ctx, data, color = '#3b82f6') {
+            const width = ctx.canvas.width;
+            const height = ctx.canvas.height;
+            ctx.clearRect(0, 0, width, height);
+            
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            
+            const step = width / (data.length - 1);
+            const max = Math.max(...data) * 1.1;
+            const min = Math.min(...data) * 0.9;
+            const range = max - min;
+
+            data.forEach((val, i) => {
+                const x = i * step;
+                const y = height - ((val - min) / range) * height;
+                if(i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // Gradiente
+            ctx.lineTo(width, height);
+            ctx.lineTo(0, height);
+            const grad = ctx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, color + '33');
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.fill();
+        }
+
+        async function fetchStory() {
+            const sectors = Object.keys(state.sectors);
+            const s = sectors[Math.floor(Math.random() * sectors.length)];
+            const prompt = `Actúa como un analista de Bloomberg. Genera un escenario real para el sector ${s}.
+            Devuelve JSON: {
+                "empresa": "Nombre",
+                "titulo": "Titular impactante",
+                "descripcion": "Explicación técnica",
+                "sector": "${s}",
+                "positivo": boolean,
+                "mult": { "d": 1.01, "m": 1.1, "y": 1.5 },
+                "grafico": [ARRAY DE 10 NUMEROS SIMULANDO PRECIO]
+            }`;
+
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        contents: [{parts: [{text: prompt}]}],
+                        generationConfig: {responseMimeType: "application/json"}
+                    })
+                });
+                const data = await res.json();
+                return JSON.parse(data.candidates[0].content.parts[0].text);
+            } catch (e) {
+                return {
+                    empresa: "TechCorp", titulo: "IA Revoluciona el Mercado", sector: "Tecnología",
+                    descripcion: "Avances en silicio impulsan las acciones.", positivo: true,
+                    mult: {d: 1.02, m: 1.1, y: 1.8}, grafico: [10, 11, 10, 12, 13, 12, 14, 15, 16, 18]
+                };
+            }
+        }
+
+        function updateSectors() {
+            const container = document.getElementById('sector-matrix');
+            container.innerHTML = Object.keys(state.sectors).map(s => `
+                <div class="p-3 bg-white/5 rounded-lg border border-white/5">
+                    <div class="flex justify-between text-[10px] mb-1">
+                        <span class="text-slate-400 font-bold">${s}</span>
+                        <span class="text-blue-400">LVL ${state.sectors[s]}</span>
+                    </div>
+                    <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+                        <div class="h-full bg-blue-600" style="width: ${(state.sectors[s] * 20) % 100}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function startTurn() {
+            document.getElementById('game-ui').classList.add('hidden');
+            document.getElementById('result-ui').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+
+            state.current = await fetchStory();
+            
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+            
+            document.getElementById('news-title').innerText = state.current.titulo;
+            document.getElementById('news-body').innerText = state.current.descripcion;
+            document.getElementById('news-sector').innerText = state.current.sector;
+            document.getElementById('chart-name').innerText = state.current.empresa;
+            document.getElementById('chart-price').innerText = `$${state.current.grafico[9].toFixed(2)}`;
+
+            drawChart(ctxMain, state.current.grafico, '#3b82f6');
+            updateSectors();
+        }
+
+        function handleAction(type) {
+            const c = state.current;
+            const old = state.capital;
+            let m = c.mult[type];
+
+            if(!c.positivo) state.capital *= 0.5;
+            else state.capital *= m;
+
+            const delta = state.capital - old;
+            state.history.push(state.capital);
+            if(c.positivo) state.sectors[c.sector]++;
+
+            showResult(delta);
+        }
+
+        function showResult(delta) {
+            document.getElementById('game-ui').classList.add('hidden');
+            document.getElementById('result-ui').classList.remove('hidden');
+
+            document.getElementById('res-delta').innerText = (delta >= 0 ? "+" : "") + `$${Math.floor(delta).toLocaleString()}`;
+            document.getElementById('res-delta').className = `text-7xl font-black mb-8 ${delta >= 0 ? 'text-emerald-400' : 'text-red-500'}`;
+            document.getElementById('res-msg').innerText = state.current.positivo ? "Operación exitosa siguiendo la tendencia." : "Error crítico. Ignoraste los indicadores de riesgo.";
+            document.getElementById('res-glyph').innerText = delta > 0 ? "💎" : "📉";
+
+            document.getElementById('display-cap').innerText = `$${Math.floor(state.capital).toLocaleString()}`;
+            
+            const log = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.innerText = `> ${state.current.empresa}: ${delta > 0 ? 'GANANCIA' : 'PÉRDIDA'}`;
+            log.prepend(entry);
+
+            drawChart(ctxMini, state.history, '#10b981');
+        }
+
+        window.onload = () => {
+            ctxMain.canvas.width = ctxMain.canvas.offsetWidth;
+            ctxMain.canvas.height = ctxMain.canvas.offsetHeight;
+            ctxMini.canvas.width = ctxMini.canvas.offsetWidth;
+            ctxMini.canvas.height = ctxMini.canvas.offsetHeight;
+            startTurn();
+        };
+    </script>
+</body>
+</html>
+
+
+
